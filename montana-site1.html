@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор Налогов — НДФЛ, самозанятый, УСН онлайн</title>
+<meta name="description" content="Бесплатный калькулятор налогов: НДФЛ с зарплаты, налог самозанятого (НПД) и УСН. Расчёт с учётом прогрессивной ставки, детских вычетов и взносов. Автор — Montana.">
+<meta name="author" content="Montana">
+<style>
+  :root{
+    --bg:#f5f8fb;
+    --card:#ffffff;
+    --ink:#16202e;
+    --muted:#64748b;
+    --line:#e4eaf2;
+    --brand:#3b5bdb;
+    --brand-soft:#eef1fe;
+    --accent:#0ea5a4;
+    --success:#15803d;
+    --danger:#b91c1c;
+    --radius:18px;
+    --shadow:0 1px 2px rgba(22,32,46,.04), 0 12px 32px rgba(22,32,46,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  section[id],div[id]{scroll-margin-top:20px}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+  /* ---------- Шапка ---------- */
+  header{padding:18px 0}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.3px}
+  .logo-mark{
+    width:34px;height:34px;border-radius:10px;
+    background:linear-gradient(135deg,var(--brand),var(--accent));
+    display:grid;place-items:center;color:#fff;font-size:17px;font-weight:800;
+  }
+  .nav-links{display:flex;gap:22px;font-size:14.5px;color:var(--muted)}
+  .nav-links a{color:inherit;text-decoration:none}
+  .nav-links a:hover{color:var(--brand)}
+  @media(max-width:640px){.nav-links{display:none}}
+
+  /* ---------- Хиро ---------- */
+  .hero{text-align:center;padding:26px 0 30px}
+  .hero h1{
+    font-size:clamp(27px,4.4vw,44px);line-height:1.15;margin:0 0 14px;
+    letter-spacing:-1px;font-weight:800;
+  }
+  .hero h1 span{
+    background:linear-gradient(120deg,var(--brand),var(--accent));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero p{max-width:640px;margin:0 auto;color:var(--muted);font-size:16.5px}
+
+  /* ---------- Рекламные слоты ---------- */
+  .ad{
+    background:repeating-linear-gradient(45deg,#eef2f8,#eef2f8 10px,#e8eef7 10px,#e8eef7 20px);
+    border:1px dashed #c8d4e6;border-radius:14px;
+    display:grid;place-items:center;text-align:center;
+    color:#8595ab;font-size:12.5px;letter-spacing:.4px;text-transform:uppercase;
+    margin:26px 0;
+  }
+  .ad-leaderboard{min-height:100px}
+  .ad-rect{min-height:260px}
+
+  /* ---------- Калькулятор ---------- */
+  .calc{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);overflow:hidden;
+  }
+  .tabs{display:flex;gap:6px;padding:14px 14px 0;flex-wrap:wrap;background:#fbfcfe;border-bottom:1px solid var(--line)}
+  .tab{
+    border:0;background:transparent;padding:12px 18px;border-radius:12px 12px 0 0;
+    font:inherit;font-size:15px;font-weight:600;color:var(--muted);cursor:pointer;
+    transition:.16s;position:relative;top:1px;
+  }
+  .tab:hover{color:var(--ink);background:#f2f5fa}
+  .tab.active{background:var(--card);color:var(--brand)}
+  .tab.active{box-shadow:inset 0 0 0 1px var(--line), inset 0 -2px 0 var(--brand);border-radius:12px 12px 0 0}
+
+  .panel{display:none;padding:26px}
+  .panel.active{display:block}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+  /* ---------- Поля ---------- */
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:13.5px;font-weight:600;color:#3f4b60;margin-bottom:7px}
+  .hint{font-size:12.5px;color:var(--muted);font-weight:400;margin-top:5px}
+  .input-shell{position:relative}
+  input[type="number"],select{
+    width:100%;padding:13px 42px 13px 14px;font:inherit;font-size:16px;font-weight:600;
+    color:var(--ink);background:#fbfcfe;border:1.5px solid var(--line);border-radius:12px;
+    outline:none;transition:.15s;
+  }
+  select{padding-right:14px;font-weight:500;cursor:pointer}
+  input[type="number"]:focus,select:focus{border-color:var(--brand);background:#fff;box-shadow:0 0 0 4px var(--brand-soft)}
+  input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input[type=number]{-moz-appearance:textfield}
+  .suffix{
+    position:absolute;right:14px;top:50%;transform:translateY(-50%);
+    color:var(--muted);font-weight:600;font-size:15px;pointer-events:none;
+  }
+  .switch{display:flex;gap:8px;background:#eef2f8;padding:4px;border-radius:12px}
+  .switch button{
+    flex:1;border:0;background:transparent;padding:9px;border-radius:9px;
+    font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;transition:.15s;
+  }
+  .switch button.on{background:#fff;color:var(--brand);box-shadow:0 1px 4px rgba(22,32,46,.09)}
+  .check{display:flex;align-items:center;gap:10px;font-size:14.5px;color:#3f4b60;cursor:pointer;user-select:none}
+  .check input{width:18px;height:18px;accent-color:var(--brand);cursor:pointer}
+
+  /* ---------- Результат ---------- */
+  .result{
+    background:linear-gradient(160deg,#f7f9ff,#f0f6f8);
+    border:1px solid var(--line);border-radius:16px;padding:24px;
+    position:sticky;top:20px;
+  }
+  .result .label{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:700}
+  .big{font-size:clamp(30px,4vw,40px);font-weight:800;letter-spacing:-1.2px;color:var(--ink);margin:4px 0 2px}
+  .big.teal{color:var(--accent)}
+  .rows{margin-top:20px;border-top:1px solid var(--line);padding-top:16px}
+  .row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;font-size:14.5px}
+  .row .k{color:var(--muted)}
+  .row .v{font-weight:700;white-space:nowrap}
+  .row.total{border-top:1px dashed var(--line);margin-top:6px;padding-top:13px}
+  .warn{
+    margin-top:16px;padding:11px 14px;border-radius:10px;font-size:13.5px;
+    background:#fff5f5;color:var(--danger);border:1px solid #fbd5d5;
+  }
+  .note{margin-top:14px;font-size:12.5px;color:var(--muted)}
+
+  /* ---------- FAQ / О проекте ---------- */
+  .faq{padding:14px 0 40px}
+  .faq h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.6px;margin:34px 0 18px}
+  details{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:16px 20px;margin-bottom:10px;transition:.16s;
+  }
+  details[open]{box-shadow:var(--shadow);border-color:#d5dfee}
+  summary{cursor:pointer;font-weight:650;font-size:15.5px;list-style:none;display:flex;justify-content:space-between;gap:12px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";color:var(--brand);font-weight:800;font-size:19px;line-height:1}
+  details[open] summary::after{content:"–"}
+  details p{color:var(--muted);font-size:14.5px;margin:12px 0 0}
+
+  /* ---------- Футер ---------- */
+  footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:13.5px}
+  .disclaimer{
+    background:#fffbeb;border:1px solid #fde68a;color:#78350f;
+    padding:14px 18px;border-radius:12px;font-size:13.5px;margin-bottom:22px;
+  }
+  .footer-meta{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+  .author-badge{display:inline-flex;align-items:center;gap:8px}
+  .author-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block}
+  .author-badge b{color:var(--ink);font-weight:700}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <div class="logo"><div class="logo-mark">К</div>Калькулятор Налогов</div>
+    <nav class="nav-links">
+      <a href="#calc">Калькулятор</a>
+      <a href="#faq">Вопросы</a>
+      <a href="#about">О проекте</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <h1>Калькулятор налогов <span>без лишней воды</span></h1>
+    <p>Считает НДФЛ с зарплаты, налог самозанятого и УСН — с учётом прогрессивной ставки, детских вычетов и взносов. Бесплатно и без регистрации.</p>
+  </section>
+
+  <!-- РЕКЛАМНЫЙ БЛОК №1 — лидерборд. Вставьте код сети сюда -->
+  <div class="ad ad-leaderboard">Рекламный блок · 970×90</div>
+
+  <section class="calc" id="calc">
+    <div class="tabs">
+      <button class="tab active" data-tab="ndfl">НДФЛ с зарплаты</button>
+      <button class="tab" data-tab="npd">Самозанятый</button>
+      <button class="tab" data-tab="usn">УСН</button>
+    </div>
+
+    <!-- ================= НДФЛ ================= -->
+    <div class="panel active" id="panel-ndfl">
+      <div class="grid">
+        <div>
+          <div class="field">
+            <label>Начисленная зарплата</label>
+            <div class="input-shell">
+              <input type="number" id="n-gross" value="80000" min="0" step="1000" placeholder="0">
+              <span class="suffix" id="n-gross-suffix">₽/мес</span>
+            </div>
+            <div class="hint">Сумма до вычета налога — то, что указано в трудовом договоре.</div>
+          </div>
+
+          <div class="field">
+            <label>Период</label>
+            <div class="switch" id="n-period">
+              <button class="on" data-period="month">В месяц</button>
+              <button data-period="year">В год</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Детей до 18 лет (или до 24 на очном обучении)</label>
+            <select id="n-children">
+              <option value="0">Нет</option>
+              <option value="1">1 ребёнок</option>
+              <option value="2">2 ребёнка</option>
+              <option value="3">3 ребёнка</option>
+              <option value="4">4 ребёнка</option>
+              <option value="5">5 и более</option>
+            </select>
+            <div class="hint">Вычет 1 400 ₽ за первого, 2 800 ₽ за второго, 6 000 ₽ за третьего и последующих. Действует, пока доход с начала года не превысит 450 000 ₽.</div>
+          </div>
+
+          <div class="field">
+            <label>Прочие вычеты за год</label>
+            <div class="input-shell">
+              <input type="number" id="n-other" value="0" min="0" step="1000" placeholder="0">
+              <span class="suffix">₽</span>
+            </div>
+            <div class="hint">Имущественные, за лечение, обучение, ИИС — если вы их уже заявляли.</div>
+          </div>
+        </div>
+
+        <div class="result" id="n-result"></div>
+      </div>
+    </div>
+
+    <!-- ================= НПД ================= -->
+    <div class="panel" id="panel-npd">
+      <div class="grid">
+        <div>
+          <div class="field">
+            <label>Доход от физических лиц</label>
+            <div class="input-shell">
+              <input type="number" id="p-ind" value="40000" min="0" step="1000">
+              <span class="suffix">₽/мес</span>
+            </div>
+            <div class="hint">Ставка 4% — оплаты от обычных людей.</div>
+          </div>
+
+          <div class="field">
+            <label>Доход от ИП и организаций</label>
+            <div class="input-shell">
+              <input type="number" id="p-org" value="0" min="0" step="1000">
+              <span class="suffix">₽/мес</span>
+            </div>
+            <div class="hint">Ставка 6% — оплаты от компаний и ИП.</div>
+          </div>
+
+          <div class="field">
+            <label>Налоговый бонус</label>
+            <label class="check"><input type="checkbox" id="p-bonus" checked> Учесть остаток бонуса 10 000 ₽</label>
+            <div class="hint">Стартовый вычет, который уменьшает налог. Даётся один раз и расходуется постепенно.</div>
+          </div>
+        </div>
+
+        <div class="result" id="p-result"></div>
+      </div>
+    </div>
+
+    <!-- ================= УСН ================= -->
+    <div class="panel" id="panel-usn">
+      <div class="grid">
+        <div>
+          <div class="field">
+            <label>Режим УСН</label>
+            <select id="u-mode">
+              <option value="6">«Доходы» — 6%</option>
+              <option value="15">«Доходы минус расходы» — 15%</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Доходы за год</label>
+            <div class="input-shell">
+              <input type="number" id="u-income" value="3000000" min="0" step="10000">
+              <span class="suffix">₽</span>
+            </div>
+          </div>
+
+          <div class="field" id="u-exp-field" style="display:none">
+            <label>Расходы за год</label>
+            <div class="input-shell">
+              <input type="number" id="u-exp" value="2000000" min="0" step="10000">
+              <span class="suffix">₽</span>
+            </div>
+            <div class="hint">Расходы должны быть подтверждены документами и входить в перечень НК РФ.</div>
+          </div>
+
+          <div class="field">
+            <label>Страховые взносы ИП за себя</label>
+            <div class="input-shell">
+              <input type="number" id="u-fee" value="53658" min="0" step="1000">
+              <span class="suffix">₽</span>
+            </div>
+            <div class="hint">Фиксированные взносы за год. На них можно уменьшить налог.</div>
+          </div>
+
+          <div class="field">
+            <label class="check"><input type="checkbox" id="u-staff"> Есть наёмные сотрудники</label>
+            <div class="hint">С сотрудниками налог можно уменьшить не более чем на 50%. Без сотрудников — до 100%.</div>
+          </div>
+        </div>
+
+        <div class="result" id="u-result"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- РЕКЛАМНЫЙ БЛОК №2 — в контенте. Вставьте код сети сюда -->
+  <div class="ad ad-rect">Рекламный блок · 336×280</div>
+
+  <section class="faq" id="faq">
+    <h2>Частые вопросы</h2>
+
+    <details open>
+      <summary>Какая ставка НДФЛ действует в 2025–2026 году?</summary>
+      <p>Для доходов до 2,4 млн ₽ в год — 13%. Дальше включается прогрессия: 15% на часть от 2,4 до 5 млн ₽, 18% от 5 до 20 млн ₽, 20% от 20 до 50 млн ₽ и 22% на сумму свыше 50 млн ₽. Повышенная ставка применяется только к превышению, а не ко всему доходу.</p>
+    </details>
+
+    <details>
+      <summary>Почему налог в калькуляторе отличается от суммы в расчётном листке?</summary>
+      <p>Расчётный листок учитывает все вычеты, которые применяет ваш работодатель, а также может включать доходы от других источников. Калькулятор считает по тем данным, которые вы ввели, поэтому расхождение в пределах нескольких процентов — норма.</p>
+    </details>
+
+    <details>
+      <summary>Сколько налогов платит самозанятый?</summary>
+      <p>4% с доходов от физических лиц и 6% с доходов от ИП и организаций. Дополнительно есть налоговый бонус 10 000 ₽, который уменьшает начисленный налог. Лимит дохода — 2,4 млн ₽ в год; при превышении статус самозанятого теряется.</p>
+    </details>
+
+    <details>
+      <summary>Можно ли уменьшить налог по УСН на страховые взносы?</summary>
+      <p>Да. На режиме «Доходы» ИП без сотрудников уменьшает налог на всю сумму взносов за себя, а с сотрудниками — не более чем на 50%. На режиме «Доходы минус расходы» взносы включаются в состав расходов.</p>
+    </details>
+
+    <details>
+      <summary>Это официальный расчёт?</summary>
+      <p>Нет. Калькулятор носит справочный характер и не заменяет консультацию налогового специалиста. Для принятия решений сверяйтесь с актуальной редакцией НК РФ и данными ФНС.</p>
+    </details>
+  </section>
+
+  <section class="faq" id="about">
+    <h2>О проекте</h2>
+
+    <details open>
+      <summary>Кто делает этот калькулятор</summary>
+      <p>Сайт «Калькулятор Налогов» сделан и поддерживается одним человеком — Montana. Это независимый проект: здесь нет редакции, отдела продаж и рекламных интеграций, которые влияли бы на расчёты. Всё, что делает сайт, — считает налоги по формулам из Налогового кодекса РФ и показывает результат без регистрации и отправки данных на сервер.</p>
+    </details>
+
+    <details>
+      <summary>Зачем он нужен</summary>
+      <p>Большинство онлайн-калькуляторов либо перегружены лишними полями, либо прячут результат за формой подписки. Этот сайт решает одну задачу: быстро показать, сколько вы заплатите и сколько останется на руки — по НДФЛ, НПД и УСН. Расчёт идёт в браузере, поэтому введённые суммы никуда не уходят.</p>
+    </details>
+
+    <details>
+      <summary>Откуда берутся ставки и вычеты</summary>
+      <p>Источники — Налоговый кодекс РФ (глава 23 для НДФЛ, глава 26.2 для УСН, Федеральный закон № 422-ФЗ для НПД) и справочные материалы ФНС. Прогрессивная шкала НДФЛ, лимит дохода самозанятого 2,4 млн ₽ и порог детских вычетов 450 000 ₽ указаны по состоянию на 2026 год. При изменении законодательства формулы обновляются.</p>
+    </details>
+
+    <details>
+      <summary>Чего сайт не делает</summary>
+      <p>Калькулятор не подаёт декларации, не считает налоги по сложным схемам (несколько источников дохода, иностранные счета, спецрежимы вроде ЕСХН или патента) и не заменяет налогового консультанта. Если ситуация нестандартная, результат стоит перепроверить у специалиста или в личном кабинете ФНС.</p>
+    </details>
+
+    <details>
+      <summary>Обратная связь</summary>
+      <p>Если нашли ошибку в расчёте или хотите предложить новый режим (НДС, налог на имущество, транспортный), напишите на почту, указанную в подвале сайта. Сообщения об ошибках в формулах имеют приоритет.</p>
+    </details>
+  </section>
+
+  <!-- РЕКЛАМНЫЙ БЛОК №3 — перед футером. Вставьте код сети сюда -->
+  <div class="ad ad-leaderboard">Рекламный блок · 970×90</div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="disclaimer">
+      Материалы сайта носят информационный характер и не являются налоговой консультацией. Ставки и вычеты указаны по состоянию на 2026 год — проверяйте актуальность в НК РФ.
+    </div>
+    <div class="footer-meta">
+      <div>© 2026 Калькулятор Налогов. Все расчёты выполняются в вашем браузере, данные никуда не отправляются.</div>
+      <div class="author-badge"><span class="dot"></span>Автор проекта — <b>Montana</b></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  const num = id => { const v = parseFloat(String($(id).value).replace(/\s/g,'')); return isFinite(v) && v > 0 ? v : 0; };
+  const money = n => new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(Math.round(n)) + ' ₽';
+  const pct = n => (Math.round(n*100)/100).toString().replace('.',',') + '%';
+
+  /* ---------- Вкладки ---------- */
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      $('panel-' + tab.dataset.tab).classList.add('active');
+      render();
+    });
+  });
+
+  /* ---------- НДФЛ ---------- */
+  const BRACKETS = [[2400000,.13],[5000000,.15],[20000000,.18],[50000000,.20],[Infinity,.22]];
+
+  function progressiveTax(base){
+    let tax = 0, prev = 0;
+    for (const [cap, rate] of BRACKETS){
+      if (base <= prev) break;
+      const part = Math.min(base, cap) - prev;
+      tax += part * rate;
+      prev = cap;
+    }
+    return tax;
+  }
+
+  function childDeduction(n){
+    let d = 0;
+    for (let i = 1; i <= n; i++) d += (i === 1 ? 1400 : i === 2 ? 2800 : 6000);
+    return d;
+  }
+
+  function calcNdfl(){
+    const gross = num('n-gross');
+    const perYear = document.querySelector('#n-period button.on').dataset.period === 'year';
+    const monthly = perYear ? gross / 12 : gross;
+    const annualGross = monthly * 12;
+
+    const children = parseInt($('n-children').value, 10) || 0;
+    const monthlyChild = childDeduction(children);
+    const LIMIT = 450000;
+    const monthsWithDed = monthly > 0 ? Math.min(12, Math.floor(LIMIT / monthly)) : 0;
+
+    const childAnnual = monthlyChild * monthsWithDed;
+    const other = num('n-other');
+
+    const taxable = Math.max(0, annualGross - childAnnual - other);
+    const tax = progressiveTax(taxable);
+
+    return {
+      monthly, annualGross, tax,
+      monthlyNet: (annualGross - tax) / 12,
+      annualNet: annualGross - tax,
+      effRate: annualGross > 0 ? tax / annualGross * 100 : 0,
+      childAnnual, other
+    };
+  }
+
+  function renderNdfl(){
+    const r = calcNdfl();
+    $('n-gross-suffix').textContent = document.querySelector('#n-period button.on').dataset.period === 'year' ? '₽/год' : '₽/мес';
+
+    $('n-result').innerHTML = `
+      <div class="label">На руки в месяц</div>
+      <div class="big teal">${money(r.monthlyNet)}</div>
+      <div class="rows">
+        <div class="row"><span class="k">Начислено за год</span><span class="v">${money(r.annualGross)}</span></div>
+        <div class="row"><span class="k">НДФЛ за год</span><span class="v">${money(r.tax)}</span></div>
+        <div class="row"><span class="k">На руки за год</span><span class="v">${money(r.annualNet)}</span></div>
+        <div class="row"><span class="k">Эффективная ставка</span><span class="v">${pct(r.effRate)}</span></div>
+        ${r.childAnnual + r.other > 0 ? `<div class="row"><span class="k">Применено вычетов</span><span class="v">${money(r.childAnnual + r.other)}</span></div>` : ''}
+      </div>
+      <div class="note">Расчёт по прогрессивной шкале: 13 / 15 / 18 / 20 / 22% в зависимости от годового дохода.</div>
+    `;
+  }
+
+  /* ---------- НПД ---------- */
+  function renderNpd(){
+    const ind = num('p-ind');
+    const org = num('p-org');
+    const useBonus = $('p-bonus').checked;
+
+    const gross = (ind + org) * 12;
+    let tax = ind * 12 * 0.04 + org * 12 * 0.06;
+    const before = tax;
+    if (useBonus) tax = Math.max(0, tax - 10000);
+
+    const over = gross > 2400000;
+
+    $('p-result').innerHTML = `
+      <div class="label">Налог в месяц</div>
+      <div class="big teal">${money(tax / 12)}</div>
+      <div class="rows">
+        <div class="row"><span class="k">Доход за год</span><span class="v">${money(gross)}</span></div>
+        <div class="row"><span class="k">Налог без бонуса</span><span class="v">${money(before)}</span></div>
+        ${useBonus ? `<div class="row"><span class="k">Налоговый бонус</span><span class="v">−${money(Math.min(before, 10000))}</span></div>` : ''}
+        <div class="row total"><span class="k">Налог за год</span><span class="v">${money(tax)}</span></div>
+        <div class="row"><span class="k">Остаётся на руки за год</span><span class="v">${money(gross - tax)}</span></div>
+      </div>
+      ${over ? `<div class="warn">Доход превышает лимит 2,4 млн ₽ в год — статус самозанятого сохранить не получится.</div>` : ''}
+      <div class="note">Ставки НПД: 4% с физлиц, 6% с ИП и организаций.</div>
+    `;
+  }
+
+  /* ---------- УСН ---------- */
+  function renderUsn(){
+    const mode = $('u-mode').value;
+    const income = num('u-income');
+    const exp = num('u-exp');
+    const fee = num('u-fee');
+    const staff = $('u-staff').checked;
+
+    $('u-exp-field').style.display = mode === '15' ? 'block' : 'none';
+
+    let tax, base, minTax = income * 0.01, note;
+
+    if (mode === '6'){
+      base = income;
+      tax = base * 0.06;
+      const limit = staff ? tax * 0.5 : tax;
+      const deduction = Math.min(fee, limit);
+      tax = Math.max(0, tax - deduction);
+      note = `Взносы уменьшили налог на ${money(deduction)}${staff ? ' (лимит 50% из-за сотрудников)' : ' (без сотрудников — до 100%)'}.`;
+    } else {
+      base = Math.max(0, income - exp);
+      tax = base * 0.15;
+      if (tax < minTax) { tax = minTax; note = 'Применён минимальный налог 1% от доходов.'; }
+      else note = 'Налог 15% с разницы между доходами и расходами.';
+    }
+
+    $('u-result').innerHTML = `
+      <div class="label">Налог за год</div>
+      <div class="big teal">${money(tax)}</div>
+      <div class="rows">
+        <div class="row"><span class="k">Доходы</span><span class="v">${money(income)}</span></div>
+        ${mode === '15' ? `<div class="row"><span class="k">Расходы</span><span class="v">${money(exp)}</span></div>` : ''}
+        <div class="row"><span class="k">Налоговая база</span><span class="v">${money(base)}</span></div>
+        ${mode === '15' ? `<div class="row"><span class="k">Минимальный налог (1%)</span><span class="v">${money(minTax)}</span></div>` : ''}
+        <div class="row"><span class="k">Страховые взносы</span><span class="v">${money(fee)}</span></div>
+        <div class="row total"><span class="k">Итого к уплате</span><span class="v">${money(tax)}</span></div>
+      </div>
+      <div class="note">${note}</div>
+    `;
+  }
+
+  /* ---------- Общий рендер ---------- */
+  function render(){
+    renderNdfl();
+    renderNpd();
+    renderUsn();
+  }
+
+  document.querySelectorAll('#n-period button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#n-period button').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      render();
+    });
+  });
+
+  document.querySelectorAll('input, select').forEach(el => {
+    el.addEventListener('input', render);
+    el.addEventListener('change', render);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
